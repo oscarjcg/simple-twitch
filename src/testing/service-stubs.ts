@@ -34,6 +34,7 @@ export function createChatServiceStub() {
     commentsChanged: new Subject<CommentChat[]>(),
     fetchComments: vi.fn(),
     addComment: vi.fn(),
+    clearComments: vi.fn(),
   };
 }
 

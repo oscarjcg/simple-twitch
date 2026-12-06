@@ -20,7 +20,7 @@ function parseMultipart(body: string): PostedComment {
   return fields;
 }
 
-async function mockBackend(page: Page, posted: PostedComment[]) {
+async function mockBackend(page: Page, posted: PostedComment[], cleared: number[]) {
   await page.route('**/api/category', route => route.fulfill({ json: categories }));
   await page.route('**/api/channel', route => route.fulfill({ json: channels }));
   await page.route('**/api/comment/ByChannelName/*', route => {
@@ -34,6 +34,15 @@ async function mockBackend(page: Page, posted: PostedComment[]) {
     posted.push(parseMultipart(route.request().postData() ?? ''));
     return route.fulfill({ status: 201, json: {} });
   });
+  await page.route('**/api/comment/ChannelComments/*', route => {
+    if (route.request().method() !== 'DELETE') {
+      return route.fallback();
+    }
+    const id = Number(new URL(route.request().url()).pathname.split('/').pop());
+    cleared.push(id);
+    const channel = channels.find(c => c.id === id);
+    return route.fulfill({ json: { deleted: channel ? (comments[channel.name] ?? []).length : 0 } });
+  });
 
   await page.route('**/socket.io/**', route => route.abort());
   await page.routeWebSocket(/socket\.io/, ws => ws.close());
@@ -41,11 +50,14 @@ async function mockBackend(page: Page, posted: PostedComment[]) {
   await page.route(/models3d\.codename-project\.com/, route => route.abort());
 }
 
-export const test = base.extend<{ postedComments: PostedComment[] }>({
+export const test = base.extend<{ postedComments: PostedComment[]; clearedChannels: number[] }>({
+  clearedChannels: async ({}, use) => {
+    await use([]);
+  },
   postedComments: [
-    async ({ page }, use) => {
+    async ({ page, clearedChannels }, use) => {
       const posted: PostedComment[] = [];
-      await mockBackend(page, posted);
+      await mockBackend(page, posted, clearedChannels);
       await use(posted);
     },
     { auto: true },

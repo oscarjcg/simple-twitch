@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Socket } from 'ngx-socket-io';
+import { vi } from 'vitest';
 import { DataComponentService } from '../../shared/service/data-component.service';
 import { FakeSocket } from '../../../testing/fake-socket';
 import { makeChannels, makeComments } from '../../../testing/fixtures';
@@ -67,6 +68,27 @@ describe('ChatComponent', () => {
 
     expect(chatService.addComment).toHaveBeenCalledWith('gamer', 1, 'Angular App', 'Hey there');
     expect(input.value).toBe('');
+  });
+
+  it('clears all comments of the channel after confirming', () => {
+    const fixture = create();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    fixture.nativeElement.querySelector('button[aria-label="Clear chat"]').click();
+
+    expect(confirm).toHaveBeenCalledWith('Delete all comments in this channel?');
+    expect(chatService.clearComments).toHaveBeenCalledWith(1);
+    confirm.mockRestore();
+  });
+
+  it('does not clear the comments when the confirmation is cancelled', () => {
+    const fixture = create();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    fixture.nativeElement.querySelector('button[aria-label="Clear chat"]').click();
+
+    expect(chatService.clearComments).not.toHaveBeenCalled();
+    confirm.mockRestore();
   });
 
   it('shows the current video time', () => {

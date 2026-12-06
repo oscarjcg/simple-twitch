@@ -49,4 +49,15 @@ export class ChatService {
       });
 
   }
+
+  clearComments(channelId: number) {
+    this.http.delete<{ deleted: number }>(this.BASE_URL + 'comment/ChannelComments/' + channelId)
+      .subscribe({
+        next: () => {
+          this.comments = [];
+          this.commentsChanged.next(this.comments.slice());
+        },
+        error: err => console.error('Could not clear the channel comments', err),
+      });
+  }
 }

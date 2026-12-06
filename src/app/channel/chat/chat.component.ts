@@ -81,6 +81,12 @@ export class ChatComponent implements OnInit {
     input.value = '';
   }
 
+  clearComments() {
+    if (window.confirm('Delete all comments in this channel?')) {
+      this.chatService.clearComments(this.channel().id);
+    }
+  }
+
   private loadCommentsUntil(seconds: number) {
     /*
     this.comments = this.allComments.filter(value => {

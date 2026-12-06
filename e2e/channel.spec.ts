@@ -37,6 +37,30 @@ test.describe('Channel page', () => {
     await expect(input).toHaveValue('');
   });
 
+  test('the chat clears all comments after confirming', async ({ page, clearedChannels }) => {
+    await page.goto('/gamer');
+    const chat = page.locator('app-chat');
+    await expect(chat.locator('.comment')).toHaveText(['Hello!', 'Nice stream']);
+
+    page.once('dialog', dialog => dialog.accept());
+    await chat.getByRole('button', { name: 'Clear chat' }).click();
+
+    await expect(chat.locator('.comment')).toHaveCount(0);
+    expect(clearedChannels).toEqual([1]);
+  });
+
+  test('the chat keeps the comments when clearing is cancelled', async ({ page, clearedChannels }) => {
+    await page.goto('/gamer');
+    const chat = page.locator('app-chat');
+    await expect(chat.locator('.comment')).toHaveText(['Hello!', 'Nice stream']);
+
+    page.once('dialog', dialog => dialog.dismiss());
+    await chat.getByRole('button', { name: 'Clear chat' }).click();
+
+    await expect(chat.locator('.comment')).toHaveText(['Hello!', 'Nice stream']);
+    expect(clearedChannels).toEqual([]);
+  });
+
   test('switching channels from the sidebar loads the new chat', async ({ page }) => {
     await page.goto('/gamer');
     await expect(page.locator('app-chat .comment')).toHaveText(['Hello!', 'Nice stream']);
